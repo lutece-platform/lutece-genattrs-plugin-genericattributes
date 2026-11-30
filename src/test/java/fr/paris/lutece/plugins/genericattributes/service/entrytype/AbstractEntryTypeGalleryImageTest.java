@@ -97,13 +97,20 @@ public class AbstractEntryTypeGalleryImageTest extends LuteceTestCase
         {
             TestEntryTypeGalleryImage entryType = new TestEntryTypeGalleryImage( );
             entryType._genericAttributeFileService = CDI.current( ).select( GenericAttributeFileService.class ).get( );
-            Entry entry = new Entry( );
+            Entry entry = GalleryImageMembershipTest.entry( "junitgallery" );
             entry.setIdEntry( ID_ENTRY );
 
+            // a file of the store that is not an image of the gallery: refused, not loaded
             MockHttpServletRequest request = new MockHttpServletRequest( );
             request.addParameter( IEntryTypeService.PREFIX_ATTRIBUTE + ID_ENTRY, strIdFile );
             List<Response> listResponse = new ArrayList<>( );
+            assertNotNull( entryType.getResponseData( entry, request, listResponse, Locale.FRENCH ) );
+            assertEquals( 1, listResponse.size( ) );
+            assertNull( listResponse.get( 0 ).getFile( ), "no file loaded" );
 
+            // the same file as an image of the gallery
+            GalleryImageMembershipTest.JunitGalleryFileChecker.FILES.add( strIdFile );
+            listResponse.clear( );
             assertNull( entryType.getResponseData( entry, request, listResponse, Locale.FRENCH ) );
             assertEquals( 1, listResponse.size( ) );
             assertNotNull( listResponse.get( 0 ).getFile( ) );
@@ -111,6 +118,7 @@ public class AbstractEntryTypeGalleryImageTest extends LuteceTestCase
         }
         finally
         {
+            GalleryImageMembershipTest.JunitGalleryFileChecker.FILES.remove( strIdFile );
             provider.delete( strIdFile );
         }
     }

@@ -36,13 +36,20 @@ package fr.paris.lutece.plugins.genericattributes.service.entrytype;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 
+import jakarta.enterprise.inject.Instance;
+import jakarta.enterprise.inject.literal.NamedLiteral;
+import jakarta.enterprise.inject.spi.CDI;
+import jakarta.enterprise.util.TypeLiteral;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
+import fr.paris.lutece.plugins.genericattributes.business.Field;
+import fr.paris.lutece.plugins.genericattributes.business.FieldHome;
 import fr.paris.lutece.plugins.genericattributes.business.GenericAttributeError;
 import fr.paris.lutece.plugins.genericattributes.business.MandatoryError;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
@@ -55,6 +62,7 @@ import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
+import fr.paris.lutece.portal.service.util.AppLogService;
 
 /**
  * 
@@ -68,6 +76,13 @@ public abstract class AbstractEntryTypeGalleryImage extends EntryTypeService
     // PARAMETERS
     protected static final String PARAMETER_ID_RESPONSE = "id_response";
     protected static final String PARAMETER_CODE_GALLERY = "code_gallery";
+
+    /**
+     * Name of the bean, a {@code BiPredicate<String, String>} (code of the gallery, key of the file), that tells whether a file is an image of
+     * a gallery: provided by plugin-galleryimage. Without it, no gallery answer is accepted.
+     */
+    public static final String BEAN_GALLERY_FILE_CHECKER = "galleryimage.galleryFileChecker";
+    private static final String MESSAGE_ERROR_NOT_IN_GALLERY = "genericattributes.message.error.galleryImage.notInGallery";
 
     // MESSAGES
     protected static final String ERROR_FIELD_CODE_GALLERY = "genericattributes.createEntry.labelChooseGalleryImage";
@@ -117,6 +132,21 @@ public abstract class AbstractEntryTypeGalleryImage extends EntryTypeService
 
         if ( StringUtils.isNotEmpty( strFileGallery ) )
         {
+            if ( !isFileOfGallery( entry, strFileGallery ) )
+            {
+                // not an image of the gallery of this question: refused before any file is loaded (same error for any value)
+                GenericAttributeError error = new GenericAttributeError( );
+                error.setMandatoryError( false );
+                error.setTitleQuestion( entry.getTitle( ) );
+                error.setErrorMessage( I18nService.getLocalizedString( MESSAGE_ERROR_NOT_IN_GALLERY, locale ) );
+
+                Response response = new Response( );
+                response.setEntry( entry );
+                listResponse.add( response );
+
+                return error;
+            }
+
             FileImagePublicService.init( );
 
             // load takes the name of the file store provider, not the entry type: the provider configured for the gallery images
@@ -270,5 +300,45 @@ public abstract class AbstractEntryTypeGalleryImage extends EntryTypeService
         }
 
         return StringUtils.EMPTY;
+    }
+    /**
+     * Tells whether a file is an image of the gallery configured for the question (the code of the gallery comes from the question, never
+     * from the request)
+     *
+     * @param entry
+     *            the question
+     * @param strFileKey
+     *            the key of the file posted
+     * @return true if the file is an image of the gallery of the question
+     */
+    protected static boolean isFileOfGallery( Entry entry, String strFileKey )
+    {
+        if ( !StringUtils.isNumeric( strFileKey ) )
+        {
+            return false;
+        }
+
+        List<Field> listFields = ( entry.getFields( ) != null ) ? entry.getFields( ) : FieldHome.getFieldListByIdEntry( entry.getIdEntry( ) );
+        String strCodeGallery = listFields.stream( ).filter( field -> PARAMETER_CODE_GALLERY.equals( field.getCode( ) ) ).map( Field::getValue )
+                .filter( StringUtils::isNotBlank ).findFirst( ).orElse( null );
+
+        if ( strCodeGallery == null )
+        {
+            return false;
+        }
+
+        Instance<BiPredicate<String, String>> checker = CDI.current( ).select( new TypeLiteral<BiPredicate<String, String>>( )
+        {
+            private static final long serialVersionUID = 1L;
+        }, NamedLiteral.of( BEAN_GALLERY_FILE_CHECKER ) );
+
+        if ( !checker.isResolvable( ) )
+        {
+            AppLogService.error( "No {} bean (plugin-galleryimage): the gallery answers are refused", BEAN_GALLERY_FILE_CHECKER );
+
+            return false;
+        }
+
+        return checker.get( ).test( strCodeGallery, strFileKey );
     }
 }
