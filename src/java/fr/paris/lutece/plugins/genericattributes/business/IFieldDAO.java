@@ -172,4 +172,34 @@ public interface IFieldDAO
      * @return
      */
     List<Field> loadByCode( String code, Plugin plugin );
+
+    /**
+     * Counts the fields of a code holding a value
+     *
+     * @param strCode
+     *            the code of the fields
+     * @param strValue
+     *            the value
+     * @param plugin
+     *            the plugin
+     * @return the number of fields
+     */
+    int countByCodeAndValue( String strCode, String strValue, Plugin plugin );
+
+    /**
+     * Counts the fields of a code holding a value, in the entries of a resource
+     *
+     * @param strCode
+     *            the code of the fields
+     * @param strValue
+     *            the value
+     * @param nIdResource
+     *            the id of the resource of the entries
+     * @param strResourceType
+     *            the type of the resource of the entries
+     * @param plugin
+     *            the plugin
+     * @return the number of fields
+     */
+    int countByCodeAndValueInResource( String strCode, String strValue, int nIdResource, String strResourceType, Plugin plugin );
 }

@@ -68,6 +68,9 @@ public class FieldDAO implements IFieldDAO
     private static final String SQL_QUERY_SELECT_FIELD_BY_ID_ENTRY = SQL_QUERY_SELECT_ALL + " WHERE id_entry = ? ORDER BY pos";
     private static final String SQL_QUERY_NEW_POSITION = "SELECT MAX(pos)" + " FROM genatt_field ";
     private static final String SQL_QUERY_SELECT_REGULAR_EXPRESSION_BY_ID_FIELD = "SELECT id_expression " + " FROM genatt_verify_by where id_field=?";
+    private static final String SQL_QUERY_COUNT_BY_CODE_AND_VALUE = "SELECT COUNT(f.id_field) FROM genatt_field f WHERE f.code = ? AND f.value = ?";
+    private static final String SQL_QUERY_COUNT_BY_CODE_AND_VALUE_IN_RESOURCE = "SELECT COUNT(f.id_field) FROM genatt_field f INNER JOIN genatt_entry e ON f.id_entry = e.id_entry"
+            + " WHERE f.code = ? AND f.value = ? AND e.id_resource = ? AND e.resource_type = ?";
     private static final String SQL_QUERY_COUNT_FIELD_BY_ID_REGULAR_EXPRESSION = "SELECT COUNT(id_field) " + " FROM genatt_verify_by where id_expression = ?";
     private static final String SQL_QUERY_SELECT_ENTRY_TITLE_BY_ID_REGULAR_EXPRESSION = "SELECT e.title FROM genatt_verify_by v INNER JOIN genatt_field f ON v.id_field = f.id_field "
             + " INNER JOIN genatt_entry e ON f.id_entry = e.id_entry WHERE v.id_expression = ?";
@@ -285,6 +288,40 @@ public class FieldDAO implements IFieldDAO
         }
 
         return nNumberEntry != 0;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int countByCodeAndValue( String strCode, String strValue, Plugin plugin )
+    {
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_COUNT_BY_CODE_AND_VALUE, plugin ) )
+        {
+            daoUtil.setString( 1, strCode );
+            daoUtil.setString( 2, strValue );
+            daoUtil.executeQuery( );
+
+            return daoUtil.next( ) ? daoUtil.getInt( 1 ) : 0;
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int countByCodeAndValueInResource( String strCode, String strValue, int nIdResource, String strResourceType, Plugin plugin )
+    {
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_COUNT_BY_CODE_AND_VALUE_IN_RESOURCE, plugin ) )
+        {
+            daoUtil.setString( 1, strCode );
+            daoUtil.setString( 2, strValue );
+            daoUtil.setInt( 3, nIdResource );
+            daoUtil.setString( 4, strResourceType );
+            daoUtil.executeQuery( );
+
+            return daoUtil.next( ) ? daoUtil.getInt( 1 ) : 0;
+        }
     }
 
     /**

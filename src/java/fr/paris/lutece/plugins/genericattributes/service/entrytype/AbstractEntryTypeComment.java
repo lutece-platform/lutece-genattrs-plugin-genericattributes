@@ -143,7 +143,11 @@ public abstract class AbstractEntryTypeComment extends EntryTypeService
         Field oldFile = entry.getFieldByCode( FIELD_DOWNLOADABLE_FILE );
         if ( oldFile != null )
         {
-            _genericAttributeFileService.delete( oldFile.getValue( ), null);
+            // a copy of the question shares the file: it is removed with its last question only
+            if ( FieldHome.countByCodeAndValue( FIELD_DOWNLOADABLE_FILE, oldFile.getValue( ) ) <= 1 )
+            {
+                _genericAttributeFileService.delete( oldFile.getValue( ), null );
+            }
 			FieldHome.remove( oldFile.getIdField( ) );
         }
     }

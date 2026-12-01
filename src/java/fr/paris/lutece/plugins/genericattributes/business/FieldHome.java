@@ -415,4 +415,36 @@ public final class FieldHome
 
         return _plugin;
     }
+
+    /**
+     * Counts the fields of a code holding a value (e.g. the questions sharing a downloadable file)
+     *
+     * @param strCode
+     *            the code of the fields
+     * @param strValue
+     *            the value
+     * @return the number of fields
+     */
+    public static int countByCodeAndValue( String strCode, String strValue )
+    {
+        return _dao.countByCodeAndValue( strCode, strValue, getPlugin( ) );
+    }
+
+    /**
+     * Tells whether a field of a code holding a value exists in the entries of a resource
+     *
+     * @param strCode
+     *            the code of the fields
+     * @param strValue
+     *            the value
+     * @param nIdResource
+     *            the id of the resource of the entries
+     * @param strResourceType
+     *            the type of the resource of the entries
+     * @return true if such a field exists
+     */
+    public static boolean existsByCodeAndValueInResource( String strCode, String strValue, int nIdResource, String strResourceType )
+    {
+        return _dao.countByCodeAndValueInResource( strCode, strValue, nIdResource, strResourceType, getPlugin( ) ) > 0;
+    }
 }

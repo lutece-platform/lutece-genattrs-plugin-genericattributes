@@ -176,7 +176,9 @@ public final class EntryHome
             {
                 for ( Field field : entry.getFields( ) )
                 {
-                    if ( IEntryTypeService.FIELD_DOWNLOADABLE_FILE.equals( field.getCode( ) ) )
+                    // the file of the question is removed with its last question (a copy of a question shares the file of the original)
+                    if ( IEntryTypeService.FIELD_DOWNLOADABLE_FILE.equals( field.getCode( ) ) && field.getValue( ) != null
+                            && FieldHome.countByCodeAndValue( IEntryTypeService.FIELD_DOWNLOADABLE_FILE, field.getValue( ) ) <= 1 )
                     {
                         CDI.current( ).select( GenericAttributeFileService.class ).get( ).delete( field.getValue( ), null );
                     }
