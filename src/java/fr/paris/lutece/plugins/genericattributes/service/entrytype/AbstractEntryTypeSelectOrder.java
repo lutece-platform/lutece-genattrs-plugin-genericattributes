@@ -33,8 +33,12 @@
  */
 package fr.paris.lutece.plugins.genericattributes.service.entrytype;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -140,42 +144,62 @@ public abstract class AbstractEntryTypeSelectOrder extends AbstractEntryTypeChoi
     public GenericAttributeError getResponseData( Entry entry, HttpServletRequest request, List<Response> listResponse, Locale locale )
     {
         String strIdField = request.getParameter( PREFIX_ATTRIBUTE + entry.getIdEntry( ) );
-        
+        // only the choices of this question, each one once
+        Map<Integer, Field> mapChoices = new HashMap<>( );
+        List<Field> listFields = ( entry.getFields( ) != null ) ? entry.getFields( ) : FieldHome.getFieldListByIdEntry( entry.getIdEntry( ) );
+
+        for ( Field field : listFields )
+        {
+            if ( FIELD_ANSWER_CHOICE.equals( field.getCode( ) ) )
+            {
+                mapChoices.put( field.getIdField( ), field );
+            }
+        }
+
+        boolean hasResponse = false;
+
         if ( strIdField != null )
         {
-	        String[] fieldsIds = strIdField.split( ";" );
-	        
-	        boolean hasResponse = false;
-	        int order = 1;
-	        for ( String idField : fieldsIds )
-	        {
-	            String id = idField.substring( idField.indexOf( '=' ) + 1 );
-	            Field field = FieldHome.findByPrimaryKey( NumberUtils.toInt( id, -1 ) );
-	            if ( field != null )
-	            {
-	                Response response = new Response( );
-	                response.setEntry( entry );
-	                response.setResponseValue( field.getValue( ) );
-	                response.setField( field );
-	                response.setIterationNumber( getResponseIterationValue( request ) );
-	                response.setSortOrder( order++ );
-	
-	                listResponse.add( response );
-	                hasResponse = true;
-	            }
-	        }
+            String [ ] fieldsIds = strIdField.split( ";" );
+            Set<Integer> setPosted = new HashSet<>( );
+            int order = 1;
 
-	        if ( entry.isMandatory( ) && !hasResponse )
-	        {
-	            // Set the Response that will contain the errors to display
-	            Response response = new Response( );
-	            response.setEntry( entry );
-	            response.setResponseValue( StringUtils.EMPTY );
-	            listResponse.add( response );
+            for ( String idField : fieldsIds )
+            {
+                if ( setPosted.size( ) >= mapChoices.size( ) )
+                {
+                    break;
+                }
 
-	            return new MandatoryError( entry, locale );
-	        }
+                int nIdField = NumberUtils.toInt( idField.substring( idField.indexOf( '=' ) + 1 ), -1 );
+                Field field = mapChoices.get( nIdField );
+
+                if ( field != null && setPosted.add( nIdField ) )
+                {
+                    Response response = new Response( );
+                    response.setEntry( entry );
+                    response.setResponseValue( field.getValue( ) );
+                    response.setField( field );
+                    response.setIterationNumber( getResponseIterationValue( request ) );
+                    response.setSortOrder( order++ );
+
+                    listResponse.add( response );
+                    hasResponse = true;
+                }
+            }
         }
+
+        if ( entry.isMandatory( ) && !hasResponse )
+        {
+            // Set the Response that will contain the errors to display
+            Response response = new Response( );
+            response.setEntry( entry );
+            response.setResponseValue( StringUtils.EMPTY );
+            listResponse.add( response );
+
+            return new MandatoryError( entry, locale );
+        }
+
         return null;
     }
 }
