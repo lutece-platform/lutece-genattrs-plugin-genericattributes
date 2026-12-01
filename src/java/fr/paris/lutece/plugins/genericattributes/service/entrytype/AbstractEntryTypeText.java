@@ -39,6 +39,7 @@ import java.util.Locale;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 
+import fr.paris.lutece.plugins.genericattributes.util.RegularExpressionUtils;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -342,7 +343,9 @@ public abstract class AbstractEntryTypeText extends EntryTypeService
         {
             for ( RegularExpression regularExpression : listRegularExpression )
             {
-                if ( !_regularExpressionService.isMatches( strValueEntry, regularExpression ) )
+                // evaluated within the time and length limits of the regular expression of the entry type: an expression of the site that
+                // backtracks must not hold a thread on a long value
+                if ( RegularExpressionUtils.matches( regularExpression.getValue( ), strValueEntry ) != RegularExpressionUtils.MatchResult.MATCH )
                 {
                     GenericAttributeError error = new GenericAttributeError( );
                     error.setMandatoryError( false );
