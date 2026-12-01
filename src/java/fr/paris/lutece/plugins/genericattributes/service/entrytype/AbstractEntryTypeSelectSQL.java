@@ -36,11 +36,14 @@ package fr.paris.lutece.plugins.genericattributes.service.entrytype;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 
+import fr.paris.lutece.portal.service.admin.AdminUserService;
+import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.genericattributes.business.Field;
 import fr.paris.lutece.plugins.genericattributes.business.GenericAttributeError;
@@ -58,6 +61,32 @@ import fr.paris.lutece.util.sql.DAOUtil;
  */
 public abstract class AbstractEntryTypeSelectSQL extends EntryTypeService
 {
+    private static final String MESSAGE_SQL_QUERY_ADMIN_ONLY = "genericattributes.message.sqlQueryAdminOnly";
+    private static final String MESSAGE_SQL_QUERY_NOT_SELECT = "genericattributes.message.sqlQueryNotSelect";
+    private static final Pattern PATTERN_FORBIDDEN_IN_SELECT = Pattern.compile( "\\b(INTO\\s+(OUTFILE|DUMPFILE)|FOR\\s+UPDATE|LOCK\\s+IN\\s+SHARE\\s+MODE)\\b",
+            Pattern.CASE_INSENSITIVE );
+
+    /**
+     * Tells whether a query written for the question is one single SELECT statement (checked when the query is written, not when it is run: the
+     * stored queries keep running). This is a hardening, not the security boundary, which is the level 0 administrator required to write it.
+     *
+     * @param strQuery
+     *            the query
+     * @return true if the query is one single SELECT statement
+     */
+    static boolean isSingleSelect( String strQuery )
+    {
+        String strTrimmed = StringUtils.trimToEmpty( strQuery );
+
+        if ( strTrimmed.endsWith( ";" ) )
+        {
+            strTrimmed = strTrimmed.substring( 0, strTrimmed.length( ) - 1 ).trim( );
+        }
+
+        return strTrimmed.regionMatches( true, 0, "SELECT", 0, 6 ) && ( strTrimmed.length( ) == 6 || !Character.isLetterOrDigit( strTrimmed.charAt( 6 ) ) )
+                && !strTrimmed.contains( ";" ) && !PATTERN_FORBIDDEN_IN_SELECT.matcher( strTrimmed ).find( );
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -100,6 +129,32 @@ public abstract class AbstractEntryTypeSelectSQL extends EntryTypeService
             	return AdminMessageService.getMessageUrl( request, MESSAGE_MANDATORY_FIELD, tabRequiredFields, errorReturnUrl, AdminMessage.TYPE_STOP );
             }
             return AdminMessageService.getMessageUrl( request, MESSAGE_MANDATORY_FIELD, tabRequiredFields, AdminMessage.TYPE_STOP );
+        }
+
+        // The query is run on the database of the site: only a level 0 administrator may write or change it; any agent who may modify the question
+        // still saves its other settings when the query posted is the stored one
+        if ( !StringUtils.equals( StringUtils.trimToEmpty( strComment ), StringUtils.trimToEmpty( entry.getComment( ) ) ) )
+        {
+            AdminUser user = AdminUserService.getAdminUser( request );
+            String strRefusal = null;
+
+            if ( user == null || !user.isAdmin( ) )
+            {
+                strRefusal = MESSAGE_SQL_QUERY_ADMIN_ONLY;
+            }
+            else if ( !isSingleSelect( strComment ) )
+            {
+                strRefusal = MESSAGE_SQL_QUERY_NOT_SELECT;
+            }
+
+            if ( strRefusal != null )
+            {
+                if ( StringUtils.isNotBlank( errorReturnUrl ) )
+                {
+                    return AdminMessageService.getMessageUrl( request, strRefusal, errorReturnUrl, AdminMessage.TYPE_STOP );
+                }
+                return AdminMessageService.getMessageUrl( request, strRefusal, AdminMessage.TYPE_STOP );
+            }
         }
 
         // for don't update fields listFields=null
