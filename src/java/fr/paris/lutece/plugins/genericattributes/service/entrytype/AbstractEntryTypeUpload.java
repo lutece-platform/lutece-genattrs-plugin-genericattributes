@@ -33,15 +33,14 @@
  */
 package fr.paris.lutece.plugins.genericattributes.service.entrytype;
 
+import fr.paris.lutece.plugins.genericattributes.util.ImageReadUtils;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-import javax.imageio.ImageIO;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -92,6 +91,7 @@ public abstract class AbstractEntryTypeUpload extends EntryTypeService
 
     // MESSAGES
     protected static final String MESSAGE_ERROR_NOT_AN_IMAGE = "genericattributes.message.notAnImage";
+    protected static final String MESSAGE_ERROR_IMAGE_TOO_LARGE = "genericattributes.message.imageTooLarge";
 
     @Inject
     protected RegularExpressionService _regularExpressionService;
@@ -422,6 +422,30 @@ public abstract class AbstractEntryTypeUpload extends EntryTypeService
      *            The locale
      * @return The error if any, or null if the file is a valid image
      */
+    /**
+     * Builds the error of an image larger than the maximum number of pixels
+     *
+     * @param strName
+     *            the name of the image (file name or question title)
+     * @param entry
+     *            the entry
+     * @param locale
+     *            the locale
+     * @return the error
+     */
+    protected static GenericAttributeError imageTooLargeError( String strName, Entry entry, Locale locale )
+    {
+        GenericAttributeError genAttError = new GenericAttributeError( );
+        genAttError.setMandatoryError( false );
+        Object [ ] args = {
+                strName, String.valueOf( ImageReadUtils.getMaxPixels( ) )
+        };
+        genAttError.setErrorMessage( I18nService.getLocalizedString( MESSAGE_ERROR_IMAGE_TOO_LARGE, args, locale ) );
+        genAttError.setTitleQuestion( entry.getTitle( ) );
+
+        return genAttError;
+    }
+
     public GenericAttributeError doCheckforImages( MultipartItem fileItem, Entry entry, Locale locale )
     {
         String strFilename = FileUploadService.getFileNameOnly( fileItem );
@@ -429,10 +453,13 @@ public abstract class AbstractEntryTypeUpload extends EntryTypeService
 
         try
         {
-            if ( fileItem.get( ) != null )
-            {
-                image = ImageIO.read( new ByteArrayInputStream( fileItem.get( ) ) );
-            }
+            // the declared dimensions are checked before the image is decoded
+            image = ImageReadUtils.read( fileItem.get( ) );
+        }
+        catch( ImageReadUtils.ImageTooLargeException e )
+        {
+            AppLogService.info( "{}: {}", strFilename, e.getMessage( ) );
+            return imageTooLargeError( fileItem.getName( ), entry, locale );
         }
         catch( IOException e )
         {

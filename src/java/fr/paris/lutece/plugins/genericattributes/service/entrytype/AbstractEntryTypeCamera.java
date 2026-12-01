@@ -33,8 +33,8 @@
  */
 package fr.paris.lutece.plugins.genericattributes.service.entrytype;
 
+import fr.paris.lutece.plugins.genericattributes.util.ImageReadUtils;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
@@ -373,12 +373,16 @@ public abstract class AbstractEntryTypeCamera extends AbstractEntryTypeImage
         {
             String base64Image = imageSource.split( "," ) [1];
             byte [ ] imageBytes = jakarta.xml.bind.DatatypeConverter.parseBase64Binary( base64Image );
-            ByteArrayInputStream bis = new ByteArrayInputStream( imageBytes );
 
             try
             {
-                image = ImageIO.read( bis );
-                bis.close( );
+                // the declared dimensions are checked before the image is decoded
+                image = ImageReadUtils.read( imageBytes );
+            }
+            catch( ImageReadUtils.ImageTooLargeException e )
+            {
+                AppLogService.info( "{}: {}", entry.getTitle( ), e.getMessage( ) );
+                return AbstractEntryTypeUpload.imageTooLargeError( entry.getTitle( ), entry, locale );
             }
             catch( IOException e )
             {
