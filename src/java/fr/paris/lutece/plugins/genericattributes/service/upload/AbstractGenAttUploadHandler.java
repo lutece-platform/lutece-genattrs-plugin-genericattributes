@@ -41,8 +41,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import fr.paris.lutece.portal.service.util.AppLogService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -68,7 +66,8 @@ import fr.paris.lutece.util.filesystem.UploadUtil;
 public abstract class AbstractGenAttUploadHandler extends AbstractAsynchronousUploadHandler
 {
     private static final String PREFIX_ENTRY_ID = IEntryTypeService.PREFIX_ATTRIBUTE;
-    private static final Pattern PATTERN_PREFIX_ENTRY_ID = Pattern.compile( "[^0-9]+([0-9]+)$" );
+    // a field name is "attribute<id>", or "nIt<n>_attribute<id>" in an iteration: a longer name is refused before any processing
+    private static final int MAX_FIELD_NAME_LENGTH = 100;
     private static final String PARAMETER_FIELD_NAME = "fieldname";
 
     // Locks of the uploads of a session to a field, by stripes: the check of the number of files and the add are atomic
@@ -291,18 +290,39 @@ public abstract class AbstractGenAttUploadHandler extends AbstractAsynchronousUp
      */
     protected String getEntryIdFromFieldName( String strFieldName )
     {
-        if ( StringUtils.isEmpty( strFieldName ) || ( strFieldName.length( ) < PREFIX_ENTRY_ID.length( ) ) )
+        return entryIdOf( strFieldName );
+    }
+
+    /**
+     * Gives the id of the entry ending a field name
+     *
+     * @param strFieldName
+     *            the field name
+     * @return the id of the entry, or null
+     */
+    static String entryIdOf( String strFieldName )
+    {
+        if ( StringUtils.isEmpty( strFieldName ) || ( strFieldName.length( ) < PREFIX_ENTRY_ID.length( ) )
+                || ( strFieldName.length( ) > MAX_FIELD_NAME_LENGTH ) )
         {
             return null;
         }
 
-        Matcher matcher = PATTERN_PREFIX_ENTRY_ID.matcher( strFieldName );
-        if ( matcher.find( ) )
+        // the digits ending the name, after at least one other character (read from the end, in linear time: a regular expression with
+        // backtracking costs n^2 on a long name without final digit)
+        int nStart = strFieldName.length( );
+
+        while ( nStart > 0 && strFieldName.charAt( nStart - 1 ) >= '0' && strFieldName.charAt( nStart - 1 ) <= '9' )
         {
-            return matcher.group( 1 );
+            nStart--;
         }
 
-        return null;
+        if ( nStart == 0 || nStart == strFieldName.length( ) )
+        {
+            return null;
+        }
+
+        return strFieldName.substring( nStart );
     }
 
     /**
