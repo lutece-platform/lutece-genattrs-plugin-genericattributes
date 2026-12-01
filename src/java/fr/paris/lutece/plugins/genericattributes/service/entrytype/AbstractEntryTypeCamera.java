@@ -33,7 +33,6 @@
  */
 package fr.paris.lutece.plugins.genericattributes.service.entrytype;
 
-import fr.paris.lutece.plugins.genericattributes.util.ImageReadUtils;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -46,6 +45,7 @@ import java.util.Optional;
 import javax.imageio.ImageIO;
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
@@ -55,6 +55,7 @@ import fr.paris.lutece.plugins.genericattributes.business.MandatoryError;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
 import fr.paris.lutece.plugins.genericattributes.util.FileAttributesUtils;
 import fr.paris.lutece.plugins.genericattributes.util.GenericAttributesUtils;
+import fr.paris.lutece.plugins.genericattributes.util.ImageReadUtils;
 import fr.paris.lutece.portal.business.file.File;
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFile;
 import fr.paris.lutece.portal.service.i18n.I18nService;
@@ -64,6 +65,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.upload.MultipartHttpServletRequest;
 import fr.paris.lutece.util.filesystem.FileSystemUtil;
+import fr.paris.lutece.util.filesystem.UploadUtil;
 
 /**
  *
@@ -74,6 +76,7 @@ public abstract class AbstractEntryTypeCamera extends AbstractEntryTypeImage
 {
     // Prefix of the fields of an iteration of an iterable group (forms)
     private static final String PREFIX_ITERATION = "nIt";
+    private static final int MAX_TITLE_FRAGMENT_LENGTH = 50;
     private static final String PROPERTY_IMAGE_TITLE = AppPropertiesService.getProperty( "genericattributes.image.prefix.title", "default" );
     private static final String PROPERTY_IMAGE_TITLE_DATE_FORMAT = AppPropertiesService.getProperty( "genericattributes.image.date.format.title",
             "YYYY-MM-DD hh:mm:ss" );
@@ -271,6 +274,21 @@ public abstract class AbstractEntryTypeCamera extends AbstractEntryTypeImage
      *            the database by this method, like any other created object.
      * @return The created response
      */
+    /**
+     * Gives the part of the title of a photo taken from a request parameter: the last segment of a path only, without special characters, at most
+     * MAX_TITLE_FRAGMENT_LENGTH characters
+     *
+     * @param strValue
+     *            the value of the parameter
+     * @return the fragment of the title
+     */
+    static String titleFragment( String strValue )
+    {
+        String strFragment = UploadUtil.cleanFileName( FilenameUtils.getName( StringUtils.defaultString( strValue ) ) );
+
+        return StringUtils.left( strFragment, MAX_TITLE_FRAGMENT_LENGTH );
+    }
+
     protected Response getResponseFromImage( HttpServletRequest request, String imageSource, Entry entry, boolean bCreatePhysicalFile )
     {
         Response response = new Response( );
@@ -290,8 +308,7 @@ public abstract class AbstractEntryTypeCamera extends AbstractEntryTypeImage
             {
                 if ( request.getParameter( imgTitle ) != null && StringUtils.isNotBlank( request.getParameter( imgTitle ) ) )
                 {
-
-                    fileName = fileName.concat( request.getParameter( imgTitle ) ).concat( "-" );
+                    fileName = fileName.concat( titleFragment( request.getParameter( imgTitle ) ) ).concat( "-" );
                 }
             }
         }
@@ -300,13 +317,14 @@ public abstract class AbstractEntryTypeCamera extends AbstractEntryTypeImage
         {
             File file = new File( );
 
+            // the title of the file is a plain file name (it names the file in the exports): no directory, no special character
             if ( fileName != null )
             {
-                file.setTitle( fileName + dt.format( c.getTime( ) ) + imageType );
+                file.setTitle( UploadUtil.cleanFileName( fileName + dt.format( c.getTime( ) ) + imageType ) );
             }
             else
             {
-                file.setTitle( entry.getTitle( ) + dt.format( c.getTime( ) ) + imageType );
+                file.setTitle( UploadUtil.cleanFileName( entry.getTitle( ) + dt.format( c.getTime( ) ) + imageType ) );
             }
             file.setExtension( imageType );
             if ( bCreatePhysicalFile )
