@@ -41,6 +41,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import fr.paris.lutece.portal.service.util.AppLogService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -58,6 +60,7 @@ import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeSer
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
 import fr.paris.lutece.portal.service.util.AppException;
+import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.filesystem.UploadUtil;
 
 /**
@@ -84,6 +87,15 @@ public abstract class AbstractGenAttUploadHandler extends AbstractAsynchronousUp
 
     // Error messages
     private static final String ERROR_MESSAGE_UNKNOWN_ERROR = "genericattributes.message.unknownError";
+    private static final String ERROR_MESSAGE_SESSION_MAX_SIZE = "genericattributes.message.error.uploading_file.session_max_size";
+
+    // The total size of the files a session may keep before its response is saved, all fields and handlers together (0: no limit)
+    static final String PROPERTY_SESSION_MAX_SIZE = "genericattributes.upload.session.maxSize";
+    static final long DEFAULT_SESSION_MAX_SIZE = 104857600L;
+
+    // the field names the screens give to a question: "attribute<id>", or "nIt<n>_attribute<id>" in an iteration
+    private static final Pattern PATTERN_FIELD_NAME = Pattern.compile( "(?:" + IEntryTypeService.PREFIX_ITERATION_ATTRIBUTE + "[0-9]{1,9}_)?"
+            + IEntryTypeService.PREFIX_ATTRIBUTE + "([0-9]{1,9})" );
 
     /**
      * Session attribute holding the uploaded files, by field name. The files are kept in the session, not in this instance: a
@@ -121,9 +133,16 @@ public abstract class AbstractGenAttUploadHandler extends AbstractAsynchronousUp
         {
             String strIdEntry = getEntryIdFromFieldName( strFieldName );
 
-            if ( StringUtils.isEmpty( strIdEntry ) || !StringUtils.isNumeric( strIdEntry ) )
+            // only the name the screens give to the question: another name would open a new list of files, so a new count of the
+            // maximum number of files of the question
+            if ( StringUtils.isEmpty( strIdEntry ) || !StringUtils.isNumeric( strIdEntry ) || !isFieldNameOfEntry( strFieldName, strIdEntry ) )
             {
                 return I18nService.getLocalizedString( ERROR_MESSAGE_UNKNOWN_ERROR, locale );
+            }
+
+            if ( exceedsSessionMaxSize( request.getSession( ), listFileItemsToUpload ) )
+            {
+                return I18nService.getLocalizedString( ERROR_MESSAGE_SESSION_MAX_SIZE, locale );
             }
 
             int nIdEntry = Integer.parseInt( strIdEntry );
@@ -279,6 +298,66 @@ public abstract class AbstractGenAttUploadHandler extends AbstractAsynchronousUp
     protected String buildFieldName( String strIdEntry )
     {
         return PREFIX_ENTRY_ID + strIdEntry;
+    }
+
+    /**
+     * Tells whether a field name is the name the screens give to the entry: attribute&lt;id&gt;, or nIt&lt;n&gt;_attribute&lt;id&gt; in an
+     * iteration. A plugin whose screens name the upload fields of its entries otherwise overrides this method (with getEntryIdFromFieldName).
+     *
+     * @param strFieldName
+     *            the field name
+     * @param strIdEntry
+     *            the id of the entry read from the field name
+     * @return true if the field name is the name of the entry
+     */
+    protected boolean isFieldNameOfEntry( String strFieldName, String strIdEntry )
+    {
+        Matcher matcher = PATTERN_FIELD_NAME.matcher( strFieldName );
+
+        return matcher.matches( ) && matcher.group( 1 ).equals( strIdEntry );
+    }
+
+    /**
+     * Tells whether the files to upload would make the files kept by the session, all fields together, exceed the maximum size of a session
+     *
+     * @param session
+     *            the session
+     * @param listFileItemsToUpload
+     *            the files to upload
+     * @return true if the maximum size would be exceeded
+     */
+    private boolean exceedsSessionMaxSize( HttpSession session, List<MultipartItem> listFileItemsToUpload )
+    {
+        long lMaxSize = AppPropertiesService.getPropertyLong( PROPERTY_SESSION_MAX_SIZE, DEFAULT_SESSION_MAX_SIZE );
+
+        if ( lMaxSize <= 0 )
+        {
+            return false;
+        }
+
+        long lSize = 0;
+
+        for ( List<MultipartItem> listFiles : getSessionFiles( session ).values( ) )
+        {
+            lSize += sizeOf( listFiles );
+        }
+
+        return lSize + sizeOf( listFileItemsToUpload ) > lMaxSize;
+    }
+
+    private static long sizeOf( List<MultipartItem> listFiles )
+    {
+        long lSize = 0;
+
+        if ( listFiles != null )
+        {
+            for ( MultipartItem fileItem : listFiles )
+            {
+                lSize += Math.max( 0, fileItem.getSize( ) );
+            }
+        }
+
+        return lSize;
     }
 
     /**

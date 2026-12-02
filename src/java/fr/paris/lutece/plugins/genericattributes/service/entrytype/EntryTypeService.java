@@ -59,6 +59,8 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public abstract class EntryTypeService implements IEntryTypeService
 {
+    private static final String MESSAGE_ERROR_ENTRY_WITHOUT_FILE = "genericattributes.message.error.uploading_file.entry_without_file";
+
     private List<IEntryAnonymizationType> _anonymizationTypes = new ArrayList<>( );
 
     /**
@@ -126,11 +128,20 @@ public abstract class EntryTypeService implements IEntryTypeService
 
     /**
      * {@inheritDoc}
+     * <p>
+     * By default an entry accepts no file: only the entry types that take files (AbstractEntryTypeUpload: file, image, camera...) accept
+     * them, with the maximum number, size and type of files of the entry. An entry type of a plugin that takes files without extending
+     * AbstractEntryTypeUpload overrides this method.
+     * </p>
      */
     @Override
     public GenericAttributeError canUploadFiles( Entry entry, List<MultipartItem> listUploadedFileItems, List<MultipartItem> listFileItemsToUpload, Locale locale )
     {
-        return null;
+        GenericAttributeError error = new GenericAttributeError( );
+        error.setMandatoryError( false );
+        error.setErrorMessage( I18nService.getLocalizedString( MESSAGE_ERROR_ENTRY_WITHOUT_FILE, locale ) );
+
+        return error;
     }
 
     /**
