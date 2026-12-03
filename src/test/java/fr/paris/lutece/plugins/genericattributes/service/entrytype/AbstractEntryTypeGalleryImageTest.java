@@ -46,6 +46,7 @@ import fr.paris.lutece.portal.business.file.File;
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFile;
 import fr.paris.lutece.portal.service.file.FileService;
 import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
+import fr.paris.lutece.portal.service.file.implementation.DefaultFileStoreServiceProviderProducer;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import jakarta.enterprise.inject.spi.CDI;
@@ -118,6 +119,54 @@ public class AbstractEntryTypeGalleryImageTest extends LuteceTestCase
         }
         finally
         {
+            GalleryImageMembershipTest.JunitGalleryFileChecker.FILES.remove( strIdFile );
+            provider.delete( strIdFile );
+        }
+    }
+
+    @Test
+    public void testGetResponseDataReadsTheImageThroughTheProviderOfTheGallery( ) throws Exception
+    {
+        // an image of the gallery held by another provider than the one configured for the entry type
+        String strOtherProvider = DefaultFileStoreServiceProviderProducer.PUBLIC_IMAGE_PROVIDER_NAME;
+        IFileStoreServiceProvider provider = CDI.current( ).select( FileService.class ).get( ).getFileStoreServiceProvider( strOtherProvider );
+        File file = new File( );
+        file.setTitle( "gallery.png" );
+        file.setMimeType( "image/png" );
+        PhysicalFile physicalFile = new PhysicalFile( );
+        physicalFile.setValue( new byte [ ] {
+                1, 2, 3
+        } );
+        file.setPhysicalFile( physicalFile );
+        file.setSize( 3 );
+        String strIdFile = provider.storeFile( file );
+        GalleryImageMembershipTest.JunitGalleryFileChecker.FILES.add( strIdFile );
+        try
+        {
+            TestEntryTypeGalleryImage entryType = new TestEntryTypeGalleryImage( );
+            entryType._genericAttributeFileService = CDI.current( ).select( GenericAttributeFileService.class ).get( );
+            assertNotEquals( strOtherProvider, entryType._genericAttributeFileService.getFileStoreProviderName( AbstractEntryTypeGalleryImage.ENTRY_TYPE_KEYNAME ) );
+            Entry entry = GalleryImageMembershipTest.entry( "junitgallery" );
+            entry.setIdEntry( ID_ENTRY );
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.addParameter( IEntryTypeService.PREFIX_ATTRIBUTE + ID_ENTRY, strIdFile );
+
+            // the gallery does not say which provider holds the image: the provider of the entry type does not know the file
+            List<Response> listResponse = new ArrayList<>( );
+            assertNull( entryType.getResponseData( entry, request, listResponse, Locale.FRENCH ) );
+            assertNull( listResponse.get( 0 ).getFile( ), "not read through another provider" );
+
+            // the gallery gives the provider it kept with the image: the file is read, and keeps that origin
+            GalleryImageMembershipTest.JunitGalleryFileOrigin.ORIGINS.put( strIdFile, strOtherProvider );
+            listResponse.clear( );
+            assertNull( entryType.getResponseData( entry, request, listResponse, Locale.FRENCH ) );
+            assertNotNull( listResponse.get( 0 ).getFile( ) );
+            assertEquals( "gallery.png", listResponse.get( 0 ).getFile( ).getTitle( ) );
+            assertEquals( strOtherProvider, listResponse.get( 0 ).getFile( ).getOrigin( ) );
+        }
+        finally
+        {
+            GalleryImageMembershipTest.JunitGalleryFileOrigin.ORIGINS.remove( strIdFile );
             GalleryImageMembershipTest.JunitGalleryFileChecker.FILES.remove( strIdFile );
             provider.delete( strIdFile );
         }

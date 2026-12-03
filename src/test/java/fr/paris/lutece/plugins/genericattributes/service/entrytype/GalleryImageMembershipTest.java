@@ -72,6 +72,23 @@ public class GalleryImageMembershipTest extends LuteceTestCase
         }
     }
 
+    /**
+     * Stands for plugin-galleryimage: the provider that holds the images of the gallery "junitgallery", when the gallery kept one
+     */
+    @ApplicationScoped
+    @Named( AbstractEntryTypeGalleryImage.BEAN_GALLERY_FILE_ORIGIN )
+    public static class JunitGalleryFileOrigin implements java.util.function.BiFunction<String, String, String>
+    {
+        /** Provider of the files of the gallery "junitgallery", by key of file */
+        static final java.util.Map<String, String> ORIGINS = new java.util.concurrent.ConcurrentHashMap<>( );
+
+        @Override
+        public String apply( String strCodeGallery, String strFileKey )
+        {
+            return "junitgallery".equals( strCodeGallery ) ? ORIGINS.get( strFileKey ) : null;
+        }
+    }
+
     static Entry entry( String strCodeGallery )
     {
         Entry entry = new Entry( );

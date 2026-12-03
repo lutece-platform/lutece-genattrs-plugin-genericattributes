@@ -36,6 +36,7 @@ package fr.paris.lutece.plugins.genericattributes.service.entrytype;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 
 import jakarta.enterprise.inject.Instance;
@@ -56,7 +57,6 @@ import fr.paris.lutece.plugins.genericattributes.business.Response;
 import fr.paris.lutece.plugins.genericattributes.service.file.GenericAttributeFileService;
 import fr.paris.lutece.plugins.genericattributes.util.GenericAttributesUtils;
 import fr.paris.lutece.portal.business.file.File;
-import fr.paris.lutece.portal.service.fileimage.FileImagePublicService;
 import fr.paris.lutece.portal.service.fileupload.FileUploadService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.message.AdminMessage;
@@ -82,6 +82,13 @@ public abstract class AbstractEntryTypeGalleryImage extends EntryTypeService
      * a gallery: provided by plugin-galleryimage. Without it, no gallery answer is accepted.
      */
     public static final String BEAN_GALLERY_FILE_CHECKER = "galleryimage.galleryFileChecker";
+
+    /**
+     * Name of the bean, a {@code BiFunction<String, String, String>} (code of the gallery, key of the file), that gives the name of the
+     * file store provider that holds an image of a gallery, or null when the file is not an image of that gallery: provided by
+     * plugin-galleryimage. Without it, the image is read through the provider configured for the entry type.
+     */
+    public static final String BEAN_GALLERY_FILE_ORIGIN = "galleryimage.galleryFileOrigin";
     private static final String MESSAGE_ERROR_NOT_IN_GALLERY = "genericattributes.message.error.galleryImage.notInGallery";
 
     // MESSAGES
@@ -147,10 +154,8 @@ public abstract class AbstractEntryTypeGalleryImage extends EntryTypeService
                 return error;
             }
 
-            FileImagePublicService.init( );
-
-            // load takes the name of the file store provider, not the entry type: the provider configured for the gallery images
-            File file = _genericAttributeFileService.load( strFileGallery, _genericAttributeFileService.getFileStoreProviderName( ENTRY_TYPE_KEYNAME ) );
+            // the image is read through the provider that holds it, the one the gallery kept with the image
+            File file = _genericAttributeFileService.load( strFileGallery, getGalleryFileOrigin( entry, strFileGallery ) );
 
             Response response = new Response( );
             response.setEntry( entry );
@@ -318,9 +323,7 @@ public abstract class AbstractEntryTypeGalleryImage extends EntryTypeService
             return false;
         }
 
-        List<Field> listFields = ( entry.getFields( ) != null ) ? entry.getFields( ) : FieldHome.getFieldListByIdEntry( entry.getIdEntry( ) );
-        String strCodeGallery = listFields.stream( ).filter( field -> PARAMETER_CODE_GALLERY.equals( field.getCode( ) ) ).map( Field::getValue )
-                .filter( StringUtils::isNotBlank ).findFirst( ).orElse( null );
+        String strCodeGallery = getCodeGallery( entry );
 
         if ( strCodeGallery == null )
         {
@@ -340,5 +343,43 @@ public abstract class AbstractEntryTypeGalleryImage extends EntryTypeService
         }
 
         return checker.get( ).test( strCodeGallery, strFileKey );
+    }
+
+    /**
+     * Get the name of the file store provider that holds an image of the gallery of the question. To call for a file that
+     * {@link #isFileOfGallery(Entry, String)} accepted only.
+     *
+     * @param entry
+     *            the question
+     * @param strFileKey
+     *            the key of the file
+     * @return the provider the gallery kept with the image; the provider configured for the entry type when plugin-galleryimage does not
+     *         give it
+     */
+    protected String getGalleryFileOrigin( Entry entry, String strFileKey )
+    {
+        Instance<BiFunction<String, String, String>> origin = CDI.current( ).select( new TypeLiteral<BiFunction<String, String, String>>( )
+        {
+            private static final long serialVersionUID = 1L;
+        }, NamedLiteral.of( BEAN_GALLERY_FILE_ORIGIN ) );
+
+        String strOrigin = origin.isResolvable( ) ? origin.get( ).apply( getCodeGallery( entry ), strFileKey ) : null;
+
+        return StringUtils.isNotBlank( strOrigin ) ? strOrigin : _genericAttributeFileService.getFileStoreProviderName( ENTRY_TYPE_KEYNAME );
+    }
+
+    /**
+     * Get the code of the gallery configured for the question
+     *
+     * @param entry
+     *            the question
+     * @return the code of the gallery, or null if the question has none
+     */
+    private static String getCodeGallery( Entry entry )
+    {
+        List<Field> listFields = ( entry.getFields( ) != null ) ? entry.getFields( ) : FieldHome.getFieldListByIdEntry( entry.getIdEntry( ) );
+
+        return listFields.stream( ).filter( field -> PARAMETER_CODE_GALLERY.equals( field.getCode( ) ) ).map( Field::getValue )
+                .filter( StringUtils::isNotBlank ).findFirst( ).orElse( null );
     }
 }
