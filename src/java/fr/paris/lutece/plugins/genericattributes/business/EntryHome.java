@@ -180,7 +180,7 @@ public final class EntryHome
                     if ( IEntryTypeService.FIELD_DOWNLOADABLE_FILE.equals( field.getCode( ) ) && field.getValue( ) != null
                             && FieldHome.countByCodeAndValue( IEntryTypeService.FIELD_DOWNLOADABLE_FILE, field.getValue( ) ) <= 1 )
                     {
-                        CDI.current( ).select( GenericAttributeFileService.class ).get( ).delete( field.getValue( ), null );
+                        CDI.current( ).select( GenericAttributeFileService.class ).get( ).deleteQuestionFile( field.getValue( ) );
                     }
                     if ( IEntryTypeService.FIELD_ANSWER_CHOICE.equals( field.getCode( ) ) )
                     {

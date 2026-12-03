@@ -56,6 +56,13 @@ public class GenericAttributeFileService
 	private static final String PROPERTY_FILESTORESERVICE_PREFIX = "genericattributes.filestoreservice";
 	private static final String PROPERTY_FILESTORESERVICE_DEFAULT_SUFFIX = "default";
 
+	/**
+	 * Name of the file store provider of the files attached to the questions themselves (the downloadable file of a comment question).
+	 * Only the key of such a file is kept with the question: the name of its provider is fixed, so that the file is stored, served and
+	 * removed through the same provider whatever the configuration of the site becomes.
+	 */
+	public static final String QUESTION_FILE_STORE_PROVIDER_NAME = "defaultDatabaseFileStoreProvider";
+
     private Map<String,String> _entryTypeFileServices;
 
     @Inject
@@ -188,6 +195,47 @@ public class GenericAttributeFileService
         }
     }
     
+    /**
+     * Get the name of the file store provider of the files attached to the questions themselves
+     * 
+     * @return the name of the provider, always {@value #QUESTION_FILE_STORE_PROVIDER_NAME}
+     */
+    public String getQuestionFileStoreProviderName( )
+    {
+        return QUESTION_FILE_STORE_PROVIDER_NAME;
+    }
+
+    /**
+     * Save the file attached to a question
+     * 
+     * @param file
+     *            The multipartItem
+     * @return The key of the file, or null if it cannot be stored
+     */
+    public String saveQuestionFile( MultipartItem file )
+    {
+        try
+        {
+            return _fileService.getFileStoreServiceProvider( QUESTION_FILE_STORE_PROVIDER_NAME ).storeFileItem( file );
+        }
+        catch( FileServiceException e )
+        {
+            AppLogService.error( e );
+            return null;
+        }
+    }
+
+    /**
+     * Delete the file attached to a question
+     * 
+     * @param strKey
+     *            The key of the file
+     */
+    public void deleteQuestionFile( String strKey )
+    {
+        delete( strKey, QUESTION_FILE_STORE_PROVIDER_NAME );
+    }
+
     /**
      * Load a file
      * 

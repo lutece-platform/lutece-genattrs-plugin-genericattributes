@@ -129,7 +129,7 @@ public abstract class AbstractEntryTypeComment extends EntryTypeService
                 file.setPhysicalFile( physicalFile );
 
                 String idFile;
-				idFile = _genericAttributeFileService.save( fileItem, ENTRY_TYPE_KEYNAME ); 
+				idFile = _genericAttributeFileService.saveQuestionFile( fileItem ); 
 				GenericAttributesUtils.createOrUpdateField( entry, FIELD_DOWNLOADABLE_FILE, file.getTitle( ), idFile );
 				
                 
@@ -146,7 +146,7 @@ public abstract class AbstractEntryTypeComment extends EntryTypeService
             // a copy of the question shares the file: it is removed with its last question only
             if ( FieldHome.countByCodeAndValue( FIELD_DOWNLOADABLE_FILE, oldFile.getValue( ) ) <= 1 )
             {
-                _genericAttributeFileService.delete( oldFile.getValue( ), null );
+                _genericAttributeFileService.deleteQuestionFile( oldFile.getValue( ) );
             }
 			FieldHome.remove( oldFile.getIdField( ) );
         }

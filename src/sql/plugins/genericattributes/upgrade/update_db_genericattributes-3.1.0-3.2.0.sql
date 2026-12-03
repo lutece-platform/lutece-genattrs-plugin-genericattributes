@@ -11,3 +11,12 @@ UPDATE core_file SET origin = 'publicImageFileStoreProvider'
 WHERE ( origin = 'defaultDatabaseFileStoreProvider' OR origin IS NULL )
   AND ( CONCAT( id_file, '' ) IN ( SELECT value FROM genatt_field WHERE code = 'illustration_image' AND value IS NOT NULL )
      OR CONCAT( id_file, '' ) IN ( SELECT id_file_key FROM genatt_field WHERE id_file_key IS NOT NULL ) );
+
+-- changeset genericattributes:update_db_genericattributes-3.1.0-3.2.0.sql-question-file-without-origin
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment The downloadable file of a comment question is stored, served and removed by defaultDatabaseFileStoreProvider. The files stored
+-- comment before core 7.0.7 (bases migrated from V7) have no origin and are refused by that provider: the files referenced by a question
+-- comment get its name, by reference only. No file that already has an origin is changed. Run again, it changes nothing.
+UPDATE core_file SET origin = 'defaultDatabaseFileStoreProvider'
+WHERE origin IS NULL
+  AND CONCAT( id_file, '' ) IN ( SELECT value FROM genatt_field WHERE code = 'downloadable_file' AND value IS NOT NULL );
