@@ -79,12 +79,34 @@ public class GenericAttributeFileService
     	if ( keyList != null )
     	{
     		keyList.stream( ).forEach( s -> {
-    			if ( !StringUtils.isAllBlank( AppPropertiesService.getProperty( s ) ) )
+    			String strProviderName = AppPropertiesService.getProperty( s );
+    			String strEntryType = getEntryTypeOfProperty( s );
+    			if ( StringUtils.isNotBlank( strProviderName ) && strEntryType != null )
     			{
-    				_entryTypeFileServices.put( s, AppPropertiesService.getProperty( s ) );
+    				_entryTypeFileServices.put( strEntryType, strProviderName.trim( ) );
     			}
     		} );
     	}
+    }
+
+    /**
+     * Get the entry type a property gives the file store provider of. The providers are looked up by entry type (or "default"): it is
+     * the end of the name of the property.
+     * 
+     * @param strPropertyName
+     *            the name of the property, genericattributes.filestoreservice.&lt;entry type&gt;
+     * @return the entry type (or "default"), null if the property is not one of the file store providers
+     */
+    static String getEntryTypeOfProperty( String strPropertyName )
+    {
+        String strPrefix = PROPERTY_FILESTORESERVICE_PREFIX + ".";
+
+        if ( ( strPropertyName == null ) || !strPropertyName.startsWith( strPrefix ) || ( strPropertyName.length( ) == strPrefix.length( ) ) )
+        {
+            return null;
+        }
+
+        return strPropertyName.substring( strPrefix.length( ) );
     }
     
     /**
