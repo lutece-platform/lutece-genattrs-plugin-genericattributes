@@ -34,9 +34,15 @@
 package fr.paris.lutece.plugins.genericattributes.business;
 
 import fr.paris.lutece.portal.service.plugin.Plugin;
+import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.util.sql.DAOUtil;
+import fr.paris.lutece.util.sql.ITransactionSynchronizationManager;
+import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.spi.CDI;
 
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
@@ -71,6 +77,8 @@ public class EntryTypeDAO implements IEntryTypeDAO
     private static final String SQL_QUERY_MAX_ORDER = "SELECT MAX(display_order) FROM genatt_entry_type WHERE plugin = ? ";
     private static final String SQL_QUERY_COUNT_ENTRIES = "SELECT COUNT(id_entry) FROM genatt_entry WHERE id_type = ? ";
     private static final String SQL_QUERY_COUNT_CHILDREN = "SELECT COUNT(id_type) FROM genatt_entry_type WHERE id_type_parent = ? ";
+    private static final int MAX_INSERT_DERIVED_ATTEMPTS = 20;
+    private static final String SQL_STATE_INTEGRITY_CONSTRAINT_VIOLATION = "23";
 
     /**
      * {@inheritDoc}
@@ -177,7 +185,61 @@ public class EntryTypeDAO implements IEntryTypeDAO
         }
     }
 
+    /**
+     * Inserts a derived entry type, with the identifier MAX( id_type ) + 1, at least {@link #DERIVED_ENTRY_TYPE_MIN_ID}. Two derived entry types
+     * created at the same time can compute the same identifier: the second insertion then violates the primary key, nothing is written, and the
+     * identifier is computed again from the entry types now stored, a bounded number of times. Any other error (or a violation not caused by an
+     * entry type stored under that identifier) is thrown at once.
+     * <p>
+     * Inside a transaction (a Lutece transaction or a container managed one, as in the import of a form), the insertion is tried once: on
+     * PostgreSQL a failed statement aborts the whole transaction, so a second attempt could not run there. The violation is then thrown, the
+     * caller's transaction is rolled back, and the operation can be run again.
+     * </p>
+     *
+     * @param entryType
+     *            the derived entry type, which gets its identifier
+     * @param plugin
+     *            the plugin
+     */
     private void insertDerived( EntryType entryType, Plugin plugin )
+    {
+        int nMaxAttempts = isInTransaction( plugin ) ? 1 : MAX_INSERT_DERIVED_ATTEMPTS;
+
+        for ( int nAttempt = 1;; nAttempt++ )
+        {
+            int nIdType = newDerivedPrimaryKey( plugin );
+
+            try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT_WITH_ID, plugin ) )
+            {
+                int index = setValues( daoUtil, entryType );
+                daoUtil.setInt( ++index, nIdType );
+                daoUtil.executeUpdate( );
+            }
+            catch( AppException e )
+            {
+                // retried only when the identifier was taken by a concurrent creation
+                if ( nAttempt >= nMaxAttempts || !isIntegrityConstraintViolation( e ) || load( nIdType, plugin ) == null )
+                {
+                    throw e;
+                }
+
+                continue;
+            }
+
+            entryType.setIdType( nIdType );
+
+            return;
+        }
+    }
+
+    /**
+     * Computes the identifier of a new derived entry type: MAX( id_type ) + 1, at least {@link #DERIVED_ENTRY_TYPE_MIN_ID}
+     *
+     * @param plugin
+     *            the plugin
+     * @return the identifier
+     */
+    private int newDerivedPrimaryKey( Plugin plugin )
     {
         int nIdType = DERIVED_ENTRY_TYPE_MIN_ID;
 
@@ -191,14 +253,58 @@ public class EntryTypeDAO implements IEntryTypeDAO
             }
         }
 
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT_WITH_ID, plugin ) )
+        return nIdType;
+    }
+
+    /**
+     * Tells whether the statements of the plugin run inside a transaction, as {@link DAOUtil} decides it: a Lutece transaction of the plugin, or an
+     * active transaction managed by the container
+     *
+     * @param plugin
+     *            the plugin
+     * @return true inside a transaction
+     */
+    private static boolean isInTransaction( Plugin plugin )
+    {
+        if ( TransactionManager.getCurrentTransaction( plugin ) != null )
         {
-            int index = setValues( daoUtil, entryType );
-            daoUtil.setInt( ++index, nIdType );
-            daoUtil.executeUpdate( );
+            return true;
         }
 
-        entryType.setIdType( nIdType );
+        return CDI.current( ).select( ITransactionSynchronizationManager.class ).stream( )
+                .anyMatch( ITransactionSynchronizationManager::isSynchronizationActive );
+    }
+
+    /**
+     * Tells whether an error is an integrity constraint violation (duplicate key...), in a portable way: the JDBC
+     * {@link SQLIntegrityConstraintViolationException} (MariaDB, MySQL, HSQLDB) or the SQL standard SQLState class 23 (PostgreSQL), in the error or
+     * its causes
+     *
+     * @param e
+     *            the error
+     * @return true for an integrity constraint violation
+     */
+    private static boolean isIntegrityConstraintViolation( Throwable e )
+    {
+        for ( Throwable cause = e; cause != null; cause = ( cause.getCause( ) == cause ) ? null : cause.getCause( ) )
+        {
+            if ( cause instanceof SQLIntegrityConstraintViolationException )
+            {
+                return true;
+            }
+
+            if ( cause instanceof SQLException )
+            {
+                String strSqlState = ( (SQLException) cause ).getSQLState( );
+
+                if ( strSqlState != null && strSqlState.startsWith( SQL_STATE_INTEGRITY_CONSTRAINT_VIOLATION ) )
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     @Override
