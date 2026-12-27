@@ -135,7 +135,7 @@ public abstract class AbstractEntryTypeRadioButton extends AbstractEntryTypeChoi
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne.getMessage( ), ne );
+            LOGGER.debug( "The number of fields in line is not a number" );
         }
 
         entry.setFieldInLine( nFieldInLine == 1 );
@@ -162,7 +162,7 @@ public abstract class AbstractEntryTypeRadioButton extends AbstractEntryTypeChoi
             }
             catch( NumberFormatException ne )
             {
-                LOGGER.error( ne.getMessage( ), ne );
+                LOGGER.debug( "Entry {}: the id of the field received is not a number", entry.getIdEntry( ) );
             }
         }
 

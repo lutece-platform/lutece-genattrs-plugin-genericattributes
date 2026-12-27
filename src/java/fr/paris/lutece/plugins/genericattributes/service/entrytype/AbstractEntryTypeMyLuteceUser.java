@@ -131,7 +131,7 @@ public abstract class AbstractEntryTypeMyLuteceUser extends EntryTypeService
             }
             catch( UserNotSignedException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.debug( "Entry of the signed in user: the visitor is not signed in" );
             }
         }
 

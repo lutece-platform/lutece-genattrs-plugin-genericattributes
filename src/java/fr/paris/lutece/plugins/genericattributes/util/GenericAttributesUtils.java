@@ -164,7 +164,7 @@ public final class GenericAttributesUtils
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The parameter is not an integer" );
         }
 
         return nIdParameter;

@@ -127,7 +127,7 @@ public final class RegularExpressionUtils
     {
         if ( strValue.length( ) > nMaxLength )
         {
-            LOGGER.info( "Value of {} characters not matched against a regular expression, the limit is {}", strValue.length( ), nMaxLength );
+            LOGGER.debug( "Value of {} characters not matched against a regular expression, the limit is {}", strValue.length( ), nMaxLength );
             return MatchResult.UNDECIDED;
         }
 

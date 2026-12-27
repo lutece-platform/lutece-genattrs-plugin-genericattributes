@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.genericattributes.business;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
@@ -47,6 +48,7 @@ import jakarta.enterprise.inject.spi.CDI;
 public final class MapProviderManager
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog MISSING_PROVIDERS = new RepeatedErrorLog( LOGGER );
     /**
      * MapProviderManager empty constructor
      */
@@ -77,7 +79,8 @@ public final class MapProviderManager
             }
         }
 
-        LOGGER.info( "{} : No map provider found for key {}", MapProviderManager.class.getName( ), strKey );
+        // an entry is configured with a provider that is not deployed
+        MISSING_PROVIDERS.warnWithoutException( strKey, "No map provider found for the key " + strKey + ": is its plugin installed?", new IllegalStateException( ) );
 
         return null;
     }

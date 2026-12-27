@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.genericattributes.business;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
@@ -47,6 +48,7 @@ import jakarta.enterprise.inject.spi.CDI;
 public final class OcrProviderManager
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog MISSING_PROVIDERS = new RepeatedErrorLog( LOGGER );
     /**
      * OcrProviderManager empty constructor
      */
@@ -77,7 +79,8 @@ public final class OcrProviderManager
             }
         }
 
-        LOGGER.info( "{} : No ocr provider found for key {}", OcrProviderManager.class.getName( ), strKey );
+        // an entry is configured with a provider that is not deployed
+        MISSING_PROVIDERS.warnWithoutException( strKey, "No document reading provider found for the key " + strKey + ": is its plugin installed?", new IllegalStateException( ) );
 
         return null;
     }

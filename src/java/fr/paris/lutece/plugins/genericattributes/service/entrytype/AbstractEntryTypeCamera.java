@@ -401,7 +401,7 @@ public abstract class AbstractEntryTypeCamera extends AbstractEntryTypeImage
             }
             catch( ImageReadUtils.ImageTooLargeException e )
             {
-                LOGGER.info( "{}: {}", entry.getTitle( ), e.getMessage( ) );
+                LOGGER.debug( "Entry {}: image refused, too large", entry.getIdEntry( ) );
                 return AbstractEntryTypeUpload.imageTooLargeError( entry.getTitle( ), entry, locale );
             }
             catch( IOException e )

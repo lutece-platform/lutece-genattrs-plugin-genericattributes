@@ -136,7 +136,7 @@ public abstract class AbstractEntryTypeCheckBox extends AbstractEntryTypeChoice
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The number of fields in line is not a number" );
         }
 
         entry.setFieldInLine( nFieldInLine == 1 );
@@ -164,7 +164,7 @@ public abstract class AbstractEntryTypeCheckBox extends AbstractEntryTypeChoice
                 }
                 catch( NumberFormatException ne )
                 {
-                    LOGGER.error( ne.getMessage( ), ne );
+                    LOGGER.debug( "Entry {}: the id of a field received is not a number", entry.getIdEntry( ) );
                 }
 
             }

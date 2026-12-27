@@ -460,7 +460,7 @@ public abstract class AbstractEntryTypeUpload extends EntryTypeService
         }
         catch( ImageReadUtils.ImageTooLargeException e )
         {
-            LOGGER.info( "{}: {}", strFilename, e.getMessage( ) );
+            LOGGER.debug( "Entry {}: image refused, too large", entry.getIdEntry( ) );
             return imageTooLargeError( fileItem.getName( ), entry, locale );
         }
         catch( IOException e )
