@@ -43,7 +43,8 @@ import fr.paris.lutece.portal.business.file.File;
 import fr.paris.lutece.portal.service.file.FileService;
 import fr.paris.lutece.portal.service.file.FileServiceException;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -53,6 +54,7 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 public class GenericAttributeFileService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	private static final String PROPERTY_FILESTORESERVICE_PREFIX = "genericattributes.filestoreservice";
 	private static final String PROPERTY_FILESTORESERVICE_DEFAULT_SUFFIX = "default";
 
@@ -192,7 +194,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
             return null;
         }
     }
@@ -212,7 +214,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
             return null;
         }
     }
@@ -242,7 +244,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
             return null;
         }
     }
@@ -278,7 +280,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
             return null;
         }
     }
@@ -302,7 +304,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
         }
     }
 
@@ -331,7 +333,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
             return null;
         }
     }

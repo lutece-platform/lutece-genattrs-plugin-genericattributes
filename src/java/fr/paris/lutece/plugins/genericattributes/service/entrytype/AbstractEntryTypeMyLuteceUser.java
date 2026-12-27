@@ -46,7 +46,8 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.ReferenceList;
 
 /**
@@ -54,6 +55,7 @@ import fr.paris.lutece.util.ReferenceList;
  */
 public abstract class AbstractEntryTypeMyLuteceUser extends EntryTypeService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_ENTRY_TITLE = "genericattributes.entryTypeMyLuteceUser.title";
     private static final String EMPTY_STRING = "";
 
@@ -129,7 +131,7 @@ public abstract class AbstractEntryTypeMyLuteceUser extends EntryTypeService
             }
             catch( UserNotSignedException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
         }
 

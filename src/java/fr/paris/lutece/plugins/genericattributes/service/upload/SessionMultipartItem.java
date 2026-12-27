@@ -44,7 +44,8 @@ import java.io.UncheckedIOException;
 import fr.paris.lutece.plugins.asynchronousupload.service.IUploadedFileStore;
 import fr.paris.lutece.plugins.asynchronousupload.service.UploadedFileCacheService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.inject.spi.CDI;
 
 /**
@@ -58,6 +59,7 @@ import jakarta.enterprise.inject.spi.CDI;
  */
 public class SessionMultipartItem implements MultipartItem, Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 1L;
 
     private static final IUploadedFileStore NO_STORE = new IUploadedFileStore( )
@@ -119,7 +121,7 @@ public class SessionMultipartItem implements MultipartItem, Serializable
             }
             catch( RuntimeException e )
             {
-                AppLogService.error( "Uploaded file {} kept in the session: it could not be stored", _strName, e );
+                LOGGER.error( "Uploaded file {} kept in the session: it could not be stored", _strName, e );
             }
         }
     }
@@ -153,7 +155,7 @@ public class SessionMultipartItem implements MultipartItem, Serializable
             }
             catch( RuntimeException e )
             {
-                AppLogService.debug( "No store for the uploaded files: they stay in the session", e );
+                LOGGER.debug( "No store for the uploaded files: they stay in the session", e );
                 return NO_STORE;
             }
         }

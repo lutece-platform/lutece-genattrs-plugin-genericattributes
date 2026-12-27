@@ -39,7 +39,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 /**
@@ -48,6 +49,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
  */
 public final class RegularExpressionUtils
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_TIMEOUT = "genericattributes.regex.timeout.ms";
     private static final String PROPERTY_MAX_LENGTH = "genericattributes.regex.max.length";
     private static final int DEFAULT_TIMEOUT = 200;
@@ -125,7 +127,7 @@ public final class RegularExpressionUtils
     {
         if ( strValue.length( ) > nMaxLength )
         {
-            AppLogService.info( "Value of {} characters not matched against a regular expression, the limit is {}", strValue.length( ), nMaxLength );
+            LOGGER.info( "Value of {} characters not matched against a regular expression, the limit is {}", strValue.length( ), nMaxLength );
             return MatchResult.UNDECIDED;
         }
 
@@ -142,7 +144,7 @@ public final class RegularExpressionUtils
         }
         catch( MatchTimeoutException e )
         {
-            AppLogService.error( "Regular expression {} took more than {} ms to match a value of {} characters", strRegex, nTimeoutMs, strValue.length( ) );
+            LOGGER.error( "Regular expression {} took more than {} ms to match a value of {} characters", strRegex, nTimeoutMs, strValue.length( ) );
             return MatchResult.UNDECIDED;
         }
     }
@@ -159,7 +161,7 @@ public final class RegularExpressionUtils
             }
             catch( PatternSyntaxException e )
             {
-                AppLogService.error( "Invalid regular expression {} : {}", strRegex, e.getDescription( ) );
+                LOGGER.error( "Invalid regular expression {} : {}", strRegex, e.getDescription( ) );
                 return null;
             }
 

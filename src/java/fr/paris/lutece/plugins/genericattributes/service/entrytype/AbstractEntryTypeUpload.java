@@ -63,7 +63,8 @@ import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.regularexpression.RegularExpressionService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.url.UrlItem;
@@ -73,6 +74,7 @@ import fr.paris.lutece.util.url.UrlItem;
  */
 public abstract class AbstractEntryTypeUpload extends EntryTypeService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // PARAMETERS
     protected static final String PARAMETER_ID_RESPONSE = "id_response";
     protected static final String PARAMETER_MAX_FILES = "max_files";
@@ -458,12 +460,12 @@ public abstract class AbstractEntryTypeUpload extends EntryTypeService
         }
         catch( ImageReadUtils.ImageTooLargeException e )
         {
-            AppLogService.info( "{}: {}", strFilename, e.getMessage( ) );
+            LOGGER.info( "{}: {}", strFilename, e.getMessage( ) );
             return imageTooLargeError( fileItem.getName( ), entry, locale );
         }
         catch( IOException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
         }
 
         if ( ( image == null ) && StringUtils.isNotBlank( strFilename ) )

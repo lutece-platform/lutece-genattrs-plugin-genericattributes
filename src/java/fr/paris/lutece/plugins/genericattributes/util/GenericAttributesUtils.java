@@ -40,7 +40,8 @@ import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeSer
 import fr.paris.lutece.plugins.referencelist.business.ReferenceItem;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -51,6 +52,7 @@ import java.util.List;
  */
 public final class GenericAttributesUtils
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Equals constant
      */
@@ -162,7 +164,7 @@ public final class GenericAttributesUtils
         }
         catch( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.error( ne );
         }
 
         return nIdParameter;

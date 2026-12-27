@@ -43,7 +43,8 @@ import org.apache.commons.lang3.StringUtils;
 import fr.paris.lutece.plugins.genericattributes.business.EntryType;
 import fr.paris.lutece.plugins.genericattributes.business.EntryTypeHome;
 import fr.paris.lutece.plugins.genericattributes.util.RegularExpressionUtils;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 
 /**
@@ -52,6 +53,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 @ApplicationScoped
 public class DerivedEntryTypeService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final int MAX_LENGTH_TITLE = 255;
     public static final int MAX_LENGTH_REGEX_PATTERN = 1024;
     public static final int MAX_LENGTH_REGEX_ERROR_MESSAGE = 512;
@@ -219,7 +221,7 @@ public class DerivedEntryTypeService
 
         if ( base.isEmpty( ) )
         {
-            AppLogService.error( "No entry type of the plugin {} uses the bean {} : the imported entry keeps the entry type {}", importedEntryType.getPlugin( ),
+            LOGGER.error( "No entry type of the plugin {} uses the bean {} : the imported entry keeps the entry type {}", importedEntryType.getPlugin( ),
                     importedEntryType.getBeanName( ), importedEntryType.getIdType( ) );
             return importedEntryType;
         }
@@ -237,7 +239,7 @@ public class DerivedEntryTypeService
             return base.get( );
         }
 
-        AppLogService.info( "Entry type {} created to import an entry of the entry type {}", created.getTitle( ), importedEntryType.getIdType( ) );
+        LOGGER.info( "Entry type {} created to import an entry of the entry type {}", created.getTitle( ), importedEntryType.getIdType( ) );
 
         return create( created );
     }

@@ -62,7 +62,8 @@ import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * 
@@ -71,6 +72,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
  */
 public abstract class AbstractEntryTypeGalleryImage extends EntryTypeService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	public static final String ENTRY_TYPE_KEYNAME = "entryTypeGalleryImage";
 	
     // PARAMETERS
@@ -337,7 +339,7 @@ public abstract class AbstractEntryTypeGalleryImage extends EntryTypeService
 
         if ( !checker.isResolvable( ) )
         {
-            AppLogService.error( "No {} bean (plugin-galleryimage): the gallery answers are refused", BEAN_GALLERY_FILE_CHECKER );
+            LOGGER.error( "No {} bean (plugin-galleryimage): the gallery answers are refused", BEAN_GALLERY_FILE_CHECKER );
 
             return false;
         }

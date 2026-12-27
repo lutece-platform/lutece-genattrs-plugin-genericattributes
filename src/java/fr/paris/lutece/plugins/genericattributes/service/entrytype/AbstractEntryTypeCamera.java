@@ -61,7 +61,8 @@ import fr.paris.lutece.portal.business.physicalfile.PhysicalFile;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.upload.MultipartHttpServletRequest;
 import fr.paris.lutece.util.filesystem.FileSystemUtil;
@@ -74,6 +75,7 @@ import fr.paris.lutece.util.filesystem.UploadUtil;
  */
 public abstract class AbstractEntryTypeCamera extends AbstractEntryTypeImage
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Prefix of the fields of an iteration of an iterable group (forms)
     private static final String PREFIX_ITERATION = "nIt";
     private static final int MAX_TITLE_FRAGMENT_LENGTH = 50;
@@ -399,7 +401,7 @@ public abstract class AbstractEntryTypeCamera extends AbstractEntryTypeImage
             }
             catch( ImageReadUtils.ImageTooLargeException e )
             {
-                AppLogService.info( "{}: {}", entry.getTitle( ), e.getMessage( ) );
+                LOGGER.info( "{}: {}", entry.getTitle( ), e.getMessage( ) );
                 return AbstractEntryTypeUpload.imageTooLargeError( entry.getTitle( ), entry, locale );
             }
             catch( IOException e )
@@ -452,7 +454,7 @@ public abstract class AbstractEntryTypeCamera extends AbstractEntryTypeImage
             }
             catch( IOException e )
             {
-                AppLogService.error( e );
+                LOGGER.error( e );
 
                 String strMessage = "IOException when reading Image Size";
                 GenericAttributeError error = new GenericAttributeError( );

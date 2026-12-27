@@ -45,7 +45,8 @@ import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
 import fr.paris.lutece.plugins.genericattributes.service.file.GenericAttributeFileService;
 import fr.paris.lutece.portal.business.file.File;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
@@ -57,6 +58,7 @@ import jakarta.inject.Named;
 @Named("genericattributes.fileReplaceAnonymizationService")
 public class FileReplaceAnonymizationService extends AbstractAnonymizationService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     private static final String FILES_DIRECTORY = "/WEB-INF/anonymization/";
     @Inject
@@ -86,7 +88,7 @@ public class FileReplaceAnonymizationService extends AbstractAnonymizationServic
                     }
                     catch( IOException e )
                     {
-                        AppLogService.error( "Error while replacing file", e );
+                        LOGGER.error( "Error while replacing file", e );
                         _genericAttributeFileService.delete( response.getFile( ).getFileKey( ), response.getFile( ).getOrigin( ) );
                         response.setFile( null );
                     }

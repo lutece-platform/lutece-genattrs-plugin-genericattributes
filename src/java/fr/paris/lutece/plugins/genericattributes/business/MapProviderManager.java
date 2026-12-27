@@ -37,7 +37,8 @@ import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.inject.spi.CDI;
 
 /**
@@ -45,6 +46,7 @@ import jakarta.enterprise.inject.spi.CDI;
  */
 public final class MapProviderManager
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * MapProviderManager empty constructor
      */
@@ -75,7 +77,7 @@ public final class MapProviderManager
             }
         }
 
-        AppLogService.info( "{} : No map provider found for key {}", MapProviderManager.class.getName( ), strKey );
+        LOGGER.info( "{} : No map provider found for key {}", MapProviderManager.class.getName( ), strKey );
 
         return null;
     }

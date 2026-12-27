@@ -34,7 +34,8 @@
 package fr.paris.lutece.plugins.genericattributes.business;
 
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.Serializable;
 
@@ -47,6 +48,7 @@ import java.util.List;
  */
 public class Entry implements Serializable, Cloneable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 7623715927165156626L;
 
     // Other constants
@@ -505,7 +507,7 @@ public class Entry implements Serializable, Cloneable
         }
         catch( CloneNotSupportedException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
 
             return new Entry( );
         }

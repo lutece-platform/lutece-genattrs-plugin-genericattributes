@@ -44,7 +44,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -68,6 +69,7 @@ import fr.paris.lutece.util.filesystem.UploadUtil;
  */
 public abstract class AbstractGenAttUploadHandler extends AbstractAsynchronousUploadHandler
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PREFIX_ENTRY_ID = IEntryTypeService.PREFIX_ATTRIBUTE;
     // a field name is "attribute<id>", or "nIt<n>_attribute<id>" in an iteration: a longer name is refused before any processing
     private static final int MAX_FIELD_NAME_LENGTH = 100;
@@ -269,7 +271,7 @@ public abstract class AbstractGenAttUploadHandler extends AbstractAsynchronousUp
             }
             catch ( IOException e )
             {
-                AppLogService.error( "Unable to delete uploaded file " + fileItem.getName( ), e );
+                LOGGER.error( "Unable to delete uploaded file " + fileItem.getName( ), e );
             }
         }
     }
