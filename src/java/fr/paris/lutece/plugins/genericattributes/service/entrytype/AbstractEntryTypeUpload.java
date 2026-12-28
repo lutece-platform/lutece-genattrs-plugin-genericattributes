@@ -465,7 +465,7 @@ public abstract class AbstractEntryTypeUpload extends EntryTypeService
         }
         catch( IOException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "Entry {}: an uploaded image cannot be read", entry.getIdEntry( ), e );
         }
 
         if ( ( image == null ) && StringUtils.isNotBlank( strFilename ) )

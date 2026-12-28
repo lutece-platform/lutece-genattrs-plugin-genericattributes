@@ -454,7 +454,7 @@ public abstract class AbstractEntryTypeCamera extends AbstractEntryTypeImage
             }
             catch( IOException e )
             {
-                LOGGER.error( e );
+                LOGGER.error( "Entry {}: the size of the image cannot be read", entry.getIdEntry( ), e );
 
                 String strMessage = "IOException when reading Image Size";
                 GenericAttributeError error = new GenericAttributeError( );

@@ -194,7 +194,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "A file of an answer could not be stored", e );
             return null;
         }
     }
@@ -214,7 +214,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "A file of an answer could not be stored", e );
             return null;
         }
     }
@@ -244,7 +244,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "A file of a question could not be stored", e );
             return null;
         }
     }
@@ -280,7 +280,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "A file cannot be read", e );
             return null;
         }
     }
@@ -304,7 +304,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "A file could not be deleted", e );
         }
     }
 
@@ -333,7 +333,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "A file could not be replaced", e );
             return null;
         }
     }

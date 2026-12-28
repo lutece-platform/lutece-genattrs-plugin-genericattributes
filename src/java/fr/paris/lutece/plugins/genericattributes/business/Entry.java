@@ -507,7 +507,7 @@ public class Entry implements Serializable, Cloneable
         }
         catch( CloneNotSupportedException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The entry {} cannot be copied", getIdEntry( ), e );
 
             return new Entry( );
         }
