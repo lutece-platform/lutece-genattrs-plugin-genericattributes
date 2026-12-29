@@ -85,7 +85,8 @@ public final class ResponseHome
         catch( Exception e )
         {
             TransactionManager.rollBack( getPlugin( ) );
-            throw new AppException( e.getMessage( ), e );
+            // an AppException has already written its error
+            throw e instanceof AppException appException ? appException : new AppException( "The change of an answer failed, nothing is changed", e );
         }
     }
 
@@ -122,7 +123,8 @@ public final class ResponseHome
         catch( Exception e )
         {
             TransactionManager.rollBack( getPlugin( ) );
-            throw new AppException( e.getMessage( ), e );
+            // an AppException has already written its error
+            throw e instanceof AppException appException ? appException : new AppException( "The change of an answer failed, nothing is changed", e );
         }
     }
 
@@ -138,7 +140,8 @@ public final class ResponseHome
         catch( Exception e )
         {
             TransactionManager.rollBack( getPlugin( ) );
-            throw new AppException( e.getMessage( ), e );
+            // an AppException has already written its error
+            throw e instanceof AppException appException ? appException : new AppException( "The change of an answer failed, nothing is changed", e );
         }
     }
 
@@ -171,7 +174,8 @@ public final class ResponseHome
         catch( Exception e )
         {
             TransactionManager.rollBack( getPlugin( ) );
-            throw new AppException( e.getMessage( ), e );
+            // an AppException has already written its error
+            throw e instanceof AppException appException ? appException : new AppException( "The change of an answer failed, nothing is changed", e );
         }
     }
 

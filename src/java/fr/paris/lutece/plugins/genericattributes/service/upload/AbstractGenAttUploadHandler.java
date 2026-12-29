@@ -177,7 +177,8 @@ public abstract class AbstractGenAttUploadHandler extends AbstractAsynchronousUp
     {
         if ( StringUtils.isBlank( strFieldName ) )
         {
-            throw new AppException( "id field name is not provided for the current file upload" );
+            // a request without the name of the field: the core writes the failed request, once
+            throw new AppException( "id field name is not provided for the current file upload", null, false );
         }
 
         return getSessionFiles( session ).computeIfAbsent( strFieldName, s -> new SessionMultipartItemList( ) );

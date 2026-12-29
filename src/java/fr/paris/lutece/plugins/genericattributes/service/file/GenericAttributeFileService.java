@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.genericattributes.service.file;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +56,7 @@ import jakarta.inject.Inject;
 public class GenericAttributeFileService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog READ_ERRORS = new RepeatedErrorLog( LOGGER );
 	private static final String PROPERTY_FILESTORESERVICE_PREFIX = "genericattributes.filestoreservice";
 	private static final String PROPERTY_FILESTORESERVICE_DEFAULT_SUFFIX = "default";
 
@@ -280,7 +282,7 @@ public class GenericAttributeFileService
         }
         catch( FileServiceException e )
         {
-            LOGGER.error( "A file cannot be read", e );
+            READ_ERRORS.error( "read." + strOrigin, "A file of the store " + strOrigin + " cannot be read", e );
             return null;
         }
     }

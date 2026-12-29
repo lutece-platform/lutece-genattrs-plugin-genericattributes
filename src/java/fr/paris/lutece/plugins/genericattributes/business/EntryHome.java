@@ -138,7 +138,8 @@ public final class EntryHome
         catch( Exception e )
         {
             TransactionManager.rollBack( getPlugin( ) );
-            throw new AppException( e.getMessage( ), e );
+            // an AppException has already written its error
+            throw e instanceof AppException appException ? appException : new AppException( "The change of a question failed, nothing is changed", e );
         }
     }
 
@@ -211,7 +212,8 @@ public final class EntryHome
             catch( Exception e )
             {
                 TransactionManager.rollBack( getPlugin( ) );
-                throw new AppException( e.getMessage( ), e );
+                // an AppException has already written its error
+            throw e instanceof AppException appException ? appException : new AppException( "The change of a question failed, nothing is changed", e );
             }
         }
     }

@@ -60,8 +60,6 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.regularexpression.RegularExpressionService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
 import fr.paris.lutece.portal.service.util.AppException;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.portal.web.upload.MultipartHttpServletRequest;
 
@@ -70,7 +68,6 @@ import fr.paris.lutece.portal.web.upload.MultipartHttpServletRequest;
  */
 public abstract class AbstractEntryTypeText extends EntryTypeService
 {
-    private static final Logger LOGGER = LogManager.getLogger( );
 	private static final String MESSAGE_ERROR_FILE_IMAGE = "Error importing file.";
     private static final String PROPERTY_DEFAULT_MAX_SIZE = "genericattributes.text.default.max.size";
 
@@ -209,7 +206,7 @@ public abstract class AbstractEntryTypeText extends EntryTypeService
             }
             catch ( Exception e ) 
             {
-            	LOGGER.error( MESSAGE_ERROR_FILE_IMAGE, e );
+            	// written once, by the constructor of the exception
                 throw new AppException( MESSAGE_ERROR_FILE_IMAGE, e );
             }
         }

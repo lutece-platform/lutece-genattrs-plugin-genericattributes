@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.genericattributes.service.entrytype;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -73,6 +74,7 @@ import org.apache.logging.log4j.Logger;
 public abstract class AbstractEntryTypeGalleryImage extends EntryTypeService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog GALLERY_ERRORS = new RepeatedErrorLog( LOGGER );
 	public static final String ENTRY_TYPE_KEYNAME = "entryTypeGalleryImage";
 	
     // PARAMETERS
@@ -339,7 +341,8 @@ public abstract class AbstractEntryTypeGalleryImage extends EntryTypeService
 
         if ( !checker.isResolvable( ) )
         {
-            LOGGER.error( "No {} bean (plugin-galleryimage): the gallery answers are refused", BEAN_GALLERY_FILE_CHECKER );
+            GALLERY_ERRORS.errorWithoutException( "checker", "No " + BEAN_GALLERY_FILE_CHECKER + " bean (plugin-galleryimage): the answers of the gallery question " + entry.getIdEntry( )
+                    + " are refused" );
 
             return false;
         }

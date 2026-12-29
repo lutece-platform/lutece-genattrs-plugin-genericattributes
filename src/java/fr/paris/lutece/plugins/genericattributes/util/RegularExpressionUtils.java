@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.genericattributes.util;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -50,6 +51,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 public final class RegularExpressionUtils
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog EXPRESSION_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String PROPERTY_TIMEOUT = "genericattributes.regex.timeout.ms";
     private static final String PROPERTY_MAX_LENGTH = "genericattributes.regex.max.length";
     private static final int DEFAULT_TIMEOUT = 200;
@@ -144,7 +146,8 @@ public final class RegularExpressionUtils
         }
         catch( MatchTimeoutException e )
         {
-            LOGGER.error( "Regular expression {} took more than {} ms to match a value of {} characters", strRegex, nTimeoutMs, strValue.length( ) );
+            EXPRESSION_ERRORS.warnWithoutException( "timeout." + strRegex, "The regular expression " + strRegex + " took more than " + nTimeoutMs + " ms to match a value of "
+                    + strValue.length( ) + " characters, the answer is refused" );
             return MatchResult.UNDECIDED;
         }
     }
@@ -161,7 +164,7 @@ public final class RegularExpressionUtils
             }
             catch( PatternSyntaxException e )
             {
-                LOGGER.error( "Invalid regular expression {} : {}", strRegex, e.getDescription( ) );
+                EXPRESSION_ERRORS.errorWithoutException( "invalid." + strRegex, "The regular expression " + strRegex + " is not valid, every answer is refused: " + e.getDescription( ) );
                 return null;
             }
 
