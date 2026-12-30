@@ -1,4 +1,5 @@
 -- liquibase formatted sql
+-- The changeset create_db_genericattributes-rev2.sql was removed: its id must never be reused in this file
 -- changeset genericattributes:create_db_genericattributes.sql
 -- preconditions onFail:MARK_RAN onError:WARN
 DROP TABLE IF EXISTS genatt_verify_by;
@@ -22,6 +23,9 @@ CREATE TABLE genatt_entry_type (
 	plugin varchar(255) NOT NULL,
 	display_order int default 0,
 	inactive int default 0,
+	id_type_parent int default NULL,
+	regex_pattern varchar(1024) default NULL,
+	regex_error_message varchar(512) default NULL,
 	PRIMARY KEY (id_type)
 );
 
@@ -132,10 +136,3 @@ CREATE TABLE genatt_entry_numbering (
 	counter_value int default 0 NOT NULL,
 	PRIMARY KEY (id_entry)
 );
-
--- changeset genericattributes:create_db_genericattributes-rev2.sql
--- preconditions onFail:MARK_RAN onError:WARN
--- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = database() AND table_name = 'genatt_entry_type' AND column_name = 'id_type_parent'
-ALTER TABLE genatt_entry_type ADD COLUMN id_type_parent int default NULL;
-ALTER TABLE genatt_entry_type ADD COLUMN regex_pattern varchar(1024) default NULL;
-ALTER TABLE genatt_entry_type ADD COLUMN regex_error_message varchar(512) default NULL;
